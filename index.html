@@ -342,6 +342,12 @@
 
   /* Certificates Vault */
   .vault-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+  .vault-group { margin-bottom: 24px; }
+  .vault-group-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .vault-group-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
   .doc-card {
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
     overflow: hidden; display: flex; flex-direction: column;
@@ -577,7 +583,7 @@
     <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">🏠 Overview</button>
     <button class="tab-btn" data-tab="projects" onclick="switchTab('projects')">💻 Projects <span class="tab-count" id="projCountBadge">6</span></button>
     <button class="tab-btn" data-tab="research" onclick="switchTab('research')">📑 IEEE Research <span class="tab-count">1</span></button>
-    <button class="tab-btn" data-tab="vault" onclick="switchTab('vault')">🏅 Certificates &amp; Marksheets <span class="tab-count" id="docCountBadge">27</span></button>
+    <button class="tab-btn" data-tab="vault" onclick="switchTab('vault')">🏅 Certificates &amp; Marksheets <span class="tab-count" id="docCountBadge">25</span></button>
     <button class="tab-btn" data-tab="academics" onclick="switchTab('academics')">🎓 Academics</button>
     <button class="tab-btn" data-tab="resume" onclick="switchTab('resume')">📄 ATS Resume</button>
   </nav>
@@ -717,7 +723,7 @@
       <button class="filter-pill" onclick="filterProjects('ai', this)">AI, LLM &amp; Data Science</button>
       <button class="filter-pill" onclick="filterProjects('web', this)">Full-Stack &amp; EDA</button>
       <button class="filter-pill" onclick="filterProjects('hw', this)">RF &amp; Hardware</button>
-      <button class="pill-btn primary" style="margin-left:auto" onclick="openAddProjectModal()">+ Add Custom Project</button>
+      
     </div>
     <div class="cards-grid" id="projectsGrid"></div>
   </section>
@@ -775,17 +781,16 @@
 
     <div class="filter-row">
       <input type="text" class="search-input" id="vaultSearch" placeholder="Search certificates, marksheets, issuers, years..." oninput="renderVault()" />
-      <button class="pill-btn primary" onclick="openUploadDocModal()">+ Upload New Certificate</button>
     </div>
     <div class="filter-row" id="vaultFilters">
-      <button class="filter-pill active" onclick="setVaultCat('All', this)">All</button>
-      <button class="filter-pill" onclick="setVaultCat('Certifications', this)">Public Certifications</button>
-      <button class="filter-pill" onclick="setVaultCat('Training', this)">Training</button>
-      <button class="filter-pill" onclick="setVaultCat('Degrees & Official', this)">🔒 Degrees &amp; Official</button>
-      <button class="filter-pill" onclick="setVaultCat('B.Tech Grade Cards', this)">🔒 B.Tech Marksheets</button>
-      <button class="filter-pill" onclick="setVaultCat('Diploma & SSC', this)">🔒 Diploma &amp; SSC</button>
+      <button class="filter-pill active" onclick="setVaultCat('All', this)">All (25)</button>
+      <button class="filter-pill" onclick="setVaultCat('Certifications', this)">Certifications (6)</button>
+      <button class="filter-pill" onclick="setVaultCat('Training', this)">Training (1)</button>
+      <button class="filter-pill" onclick="setVaultCat('Degrees & Official', this)">🔒 Degrees &amp; Official (5)</button>
+      <button class="filter-pill" onclick="setVaultCat('B.Tech Grade Cards', this)">🔒 B.Tech Marksheets (7)</button>
+      <button class="filter-pill" onclick="setVaultCat('Diploma & SSC', this)">🔒 Diploma &amp; SSC (6)</button>
     </div>
-    <div class="vault-grid" id="vaultGrid"></div>
+    <div id="vaultSections"></div>
     <p style="margin-top:16px;font-size:12px;color:var(--text-dim);text-align:center">
       🛡️ Zero-Knowledge Static Encryption: Marksheet images &amp; roll numbers are encrypted with AES-256-GCM (PBKDF2-SHA256, 200k iterations) and decrypted only in memory when unlocked. Government IDs &amp; Transfer Certificate are permanently excluded.
     </p>
@@ -920,6 +925,7 @@
         <button class="pill-btn" onclick="lbRotate()">↻ Rotate</button>
         <button class="pill-btn" onclick="lbStep(-1)">◀ Prev</button>
         <button class="pill-btn" onclick="lbStep(1)">Next ▶</button>
+        <a class="pill-btn" id="lbVerify" target="_blank" rel="noopener noreferrer" style="display:none">🔗 Verify ↗</a>
         <a class="pill-btn primary" id="lbDownload" download="certificate.jpg">⬇ Save Image</a>
         <button class="pill-btn" onclick="closeLightbox()">✕</button>
       </div>
@@ -949,43 +955,6 @@
       <button class="pill-btn" onclick="closeModal('cmdModal')">Esc</button>
     </div>
     <div id="cmdResults" style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto"></div>
-  </div>
-</div>
-
-<!-- Add Project Modal -->
-<div class="modal-backdrop" id="addProjModal" onclick="if(event.target===this)closeModal('addProjModal')">
-  <div class="modal-box">
-    <div class="panel-head"><div class="panel-title">Add Custom Project / Dashboard Link</div><button class="pill-btn" onclick="closeModal('addProjModal')">✕</button></div>
-    <form onsubmit="saveCustomProject(event)">
-      <div class="field"><label>Project Title</label><input id="npTitle" required placeholder="e.g. Sales Insights Power BI Dashboard" /></div>
-      <div class="field"><label>Category</label>
-        <select id="npCat"><option value="ai">AI, LLM &amp; Data Science</option><option value="web">Full-Stack &amp; EDA</option><option value="hw">RF &amp; Hardware</option></select>
-      </div>
-      <div class="field"><label>Live / GitHub URL</label><input id="npUrl" required placeholder="https://..." /></div>
-      <div class="field"><label>Tech Stack (comma separated)</label><input id="npTags" placeholder="Python, Power BI, SQL" /></div>
-      <div class="field"><label>Short Description</label><textarea id="npDesc" rows="3" required placeholder="Key features and measurable impact..."></textarea></div>
-      <button type="submit" class="pill-btn primary" style="width:100%;justify-content:center;padding:10px">Save Project</button>
-    </form>
-  </div>
-</div>
-
-<!-- Upload Certificate Modal -->
-<div class="modal-backdrop" id="uploadDocModal" onclick="if(event.target===this)closeModal('uploadDocModal')">
-  <div class="modal-box">
-    <div class="panel-head"><div class="panel-title" id="uploadDocHeading">Upload Certificate / Document</div><button class="pill-btn" onclick="closeModal('uploadDocModal')">✕</button></div>
-    <form onsubmit="saveUploadedDoc(event)">
-      <input type="hidden" id="udTargetId" value="" />
-      <div class="field"><label>Document Title</label><input id="udTitle" required placeholder="e.g. RTL Design &amp; Verification Certificate" /></div>
-      <div class="field"><label>Issuer / Organization</label><input id="udIssuer" required placeholder="e.g. Codtech / Coursera / NPTEL" /></div>
-      <div class="field"><label>Date</label><input id="udDate" placeholder="e.g. 2025" /></div>
-      <div class="field"><label>Category</label>
-        <select id="udCat">
-          <option>Certifications</option><option>Training</option><option>Degrees &amp; Official</option><option>B.Tech Grade Cards</option><option>Diploma &amp; SSC</option>
-        </select>
-      </div>
-      <div class="field"><label>Certificate Image (JPG / PNG)</label><input type="file" id="udFile" accept="image/*" required /></div>
-      <button type="submit" class="pill-btn primary" style="width:100%;justify-content:center;padding:10px">Save to Vault</button>
-    </form>
   </div>
 </div>
 
@@ -1105,9 +1074,7 @@ let decryptedMarksheets = null; // null = locked, object = unlocked map { id: { 
 let pendingDocId = null;
 let autoLockTimer = null;
 
-let customProjects = JSON.parse(localStorage.getItem("pnsr_custom_projects") || "[]");
-let customDocs = JSON.parse(localStorage.getItem("pnsr_custom_docs") || "[]");
-let attachedScans = JSON.parse(localStorage.getItem("pnsr_attached_scans") || "{}");
+
 
 // Lightbox state
 let lbList = [];
@@ -1363,13 +1330,10 @@ function togglePwVis(inputId, btn) {
   btn.textContent = show ? "🙈" : "👁️";
 }
 
-function getAllProjects() { return [...DEFAULT_PROJECTS, ...customProjects]; }
+function getAllProjects() { return [...DEFAULT_PROJECTS]; }
 
 function getAllDocs() {
-  const pub = (VAULT.publicDocs || []).map(d => {
-    if (attachedScans[d.id]) return { ...d, img: attachedScans[d.id], hasScan: true };
-    return d;
-  });
+  const pub = (VAULT.publicDocs || []).filter(d => d.hasScan && d.img);
   const prot = (VAULT.protectedStubs || []).map(d => {
     if (decryptedMarksheets && decryptedMarksheets[d.id]) {
       return {
@@ -1381,7 +1345,7 @@ function getAllDocs() {
     }
     return { ...d, unlocked: false };
   });
-  return [...pub, ...prot, ...customDocs];
+  return [...pub, ...prot];
 }
 
 function showToast(msg) {
@@ -1500,6 +1464,46 @@ function setVaultCat(cat, btn) {
   renderVault();
 }
 
+function buildDocCard(d) {
+  const locked = d.protected && !d.unlocked;
+  const thumbHtml = locked
+    ? `<div class="doc-thumb-wrap"><div class="doc-locked-stage" onclick="openUnlockModal('${d.id}')">
+         <div class="lock-icon-circle">🔒</div>
+         <div style="font-weight:700;font-size:13px;color:var(--amber)">AES-256 Protected Marksheet</div>
+         <div style="font-size:11.5px;color:var(--text-muted)">Tap to enter Recruiter Passcode</div>
+       </div></div>`
+    : `<div class="doc-thumb-wrap" onclick="openDocById('${d.id}')" oncontextmenu="return ${!d.protected}">
+         <img class="doc-thumb ${d.protected ? 'protected-img' : ''}" src="${d.img}" loading="lazy" alt="${d.title}" draggable="${!d.protected}" />
+         <span class="doc-verified ${d.protected ? 'protected' : ''}">${d.protected ? '🔓 Protected • View Only' : '✓ Public Verified'}</span>
+       </div>`;
+
+  const verifyBtn = (!locked && d.verifyUrl)
+    ? `<a class="btn-ghost" href="${d.verifyUrl}" target="_blank" rel="noopener noreferrer">🔗 Verify ↗</a>`
+    : "";
+  const actionHtml = locked
+    ? `<button class="btn-link locked" onclick="openUnlockModal('${d.id}')">🔓 Unlock to View</button>`
+    : `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-link" onclick="openDocById('${d.id}')">🔍 View Fullscreen</button>${verifyBtn}</div>`;
+
+  return `
+    <div class="doc-card ${locked ? 'is-locked' : ''}">
+      ${thumbHtml}
+      <div class="doc-body">
+        <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="badge ${d.protected ? 'amber' : 'cyan'}">${d.badge || d.category}</span>
+          <span style="font-size:11px;color:var(--text-dim);font-weight:600">${d.date}</span>
+        </div>
+        <div class="doc-title">${d.title}</div>
+        <div class="doc-issuer">${d.issuer}</div>
+        <div class="doc-meta">${d.meta}</div>
+        <div class="doc-foot">
+          ${actionHtml}
+          <span style="font-size:11px;color:var(--text-dim)">${d.category}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderVault() {
   const q = (document.getElementById("vaultSearch").value || "").toLowerCase().trim();
   const docs = getAllDocs();
@@ -1510,62 +1514,38 @@ function renderVault() {
     return catOk && qOk;
   });
 
+  const container = document.getElementById("vaultSections");
   if (!filtered.length) {
-    document.getElementById("vaultGrid").innerHTML = `<div class="panel" style="grid-column:1/-1;text-align:center;color:var(--text-muted)">No documents matched your search.</div>`;
+    container.innerHTML = `<div class="panel" style="text-align:center;color:var(--text-muted)">No documents matched your search.</div>`;
     return;
   }
 
-  document.getElementById("vaultGrid").innerHTML = filtered.map(d => {
-    const locked = d.protected && !d.unlocked;
-    let thumbHtml = "";
-    if (locked) {
-      thumbHtml = `
-        <div class="doc-locked-stage" onclick="openUnlockModal('${d.id}')">
-          <div class="lock-icon-circle">🔒</div>
-          <div style="font-weight:700;font-size:13px;color:var(--amber)">AES-256 Protected Marksheet</div>
-          <div style="font-size:11.5px;color:var(--text-muted)">Tap to enter Recruiter Passcode</div>
-        </div>
-      `;
-    } else if (d.hasScan && d.img) {
-      thumbHtml = `
-        <div class="doc-thumb-wrap" onclick="openDocById('${d.id}')" oncontextmenu="return ${!d.protected}">
-          <img class="doc-thumb ${d.protected ? 'protected-img' : ''}" src="${d.img}" loading="lazy" alt="${d.title}" draggable="${!d.protected}" />
-          <span class="doc-verified ${d.protected ? 'protected' : ''}">${d.protected ? '🔓 Protected • View Only' : '✓ Public Verified'}</span>
-        </div>
-      `;
-    } else {
-      thumbHtml = `
-        <div class="doc-thumb-wrap" onclick="openAttachScan('${d.id}')">
-          <div class="doc-placeholder"><div style="font-size:28px;margin-bottom:6px">📎</div><div>Tap to attach scan image</div></div>
-        </div>
-      `;
-    }
+  const pubList = filtered.filter(d => !d.protected);
+  const protList = filtered.filter(d => d.protected);
+  let out = "";
 
-    const actionHtml = locked
-      ? `<button class="btn-link locked" onclick="openUnlockModal('${d.id}')">🔓 Unlock to View</button>`
-      : (d.hasScan && d.img)
-        ? `<button class="btn-link" onclick="openDocById('${d.id}')">🔍 View Fullscreen</button>`
-        : `<button class="btn-link" onclick="openAttachScan('${d.id}')">📤 Attach Scan</button>`;
-
-    return `
-      <div class="doc-card ${locked ? 'is-locked' : ''}">
-        ${locked ? `<div class="doc-thumb-wrap">${thumbHtml}</div>` : thumbHtml}
-        <div class="doc-body">
-          <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="badge ${d.protected ? 'amber' : 'cyan'}">${d.badge || d.category}</span>
-            <span style="font-size:11px;color:var(--text-dim);font-weight:600">${d.date}</span>
-          </div>
-          <div class="doc-title">${d.title}</div>
-          <div class="doc-issuer">${d.issuer}</div>
-          <div class="doc-meta">${d.meta}</div>
-          <div class="doc-foot">
-            ${actionHtml}
-            <span style="font-size:11px;color:var(--text-dim)">${d.category}</span>
-          </div>
+  if (pubList.length) {
+    out += `
+      <div class="vault-group">
+        <div class="vault-group-head">
+          <div class="vault-group-title">🏅 Verified Public Certifications &amp; Training</div>
+          <span class="badge green">${pubList.length} Verified ${pubList.length === 1 ? 'Scan' : 'Scans'}</span>
         </div>
-      </div>
-    `;
-  }).join("");
+        <div class="vault-grid">${pubList.map(buildDocCard).join("")}</div>
+      </div>`;
+  }
+  if (protList.length) {
+    const unlocked = isVaultUnlocked();
+    out += `
+      <div class="vault-group">
+        <div class="vault-group-head">
+          <div class="vault-group-title">${unlocked ? '🔓' : '🔒'} Academic Marksheets &amp; Official University Records</div>
+          <span class="badge ${unlocked ? 'green' : 'amber'}">${protList.length} ${unlocked ? 'Unlocked (View Only)' : 'AES-256 Encrypted'}</span>
+        </div>
+        <div class="vault-grid">${protList.map(buildDocCard).join("")}</div>
+      </div>`;
+  }
+  container.innerHTML = out;
 }
 
 function renderAcademics() {
@@ -1640,8 +1620,8 @@ function renderResume() {
   `;
 
   const certsHtml = isSW
-    ? "NPTEL Responsible &amp; Safe AI Systems (2025) • Red Hat System Administration I — RH124 (2024) • AI Image Processing (2024) • Career Skills in Software Development — LinkedIn Learning (2024) • Cisco CCNA: Introduction to Networks (2023)"
-    : "RTL Design &amp; Verification (2025) • VLSI Design &amp; Verification (2025) • NPTEL Responsible &amp; Safe AI Systems (2025) • Red Hat System Administration I — RH124 (2024) • AI Image Processing (2024) • Career Skills in Software Development (2024) • Cisco CCNA: Networks (2023)";
+    ? "Complete Data Privacy (GDPR) Fundamentals — Udemy (2026) • NPTEL Responsible &amp; Safe AI Systems (2025) • Red Hat System Administration I — RH124 (2024) • AI Image Processing (2024) • Career Skills in Software Development — LinkedIn Learning (2024) • Cisco CCNA: Introduction to Networks (2023)"
+    : "Complete Data Privacy (GDPR) Fundamentals — Udemy (2026) • RTL Design &amp; Verification (2025) • VLSI Design &amp; Verification (2025) • NPTEL Responsible &amp; Safe AI Systems (2025) • Red Hat System Administration I — RH124 (2024) • AI Image Processing (2024) • Career Skills in Software Development (2024) • Cisco CCNA: Networks (2023)";
 
   const projs = isSW
     ? DEFAULT_PROJECTS.filter(p => p.id !== "p-antenna")
@@ -1757,12 +1737,22 @@ function renderLightbox() {
   wm.classList.toggle("active", !!d.protected);
 
   const dl = document.getElementById("lbDownload");
+  const ver = document.getElementById("lbVerify");
   if (d.protected) {
     dl.style.display = "none";
+    if (ver) ver.style.display = "none";
   } else {
     dl.style.display = "inline-flex";
     dl.href = d.img;
     dl.download = (d.id || "certificate") + ".jpg";
+    if (ver) {
+      if (d.verifyUrl) {
+        ver.style.display = "inline-flex";
+        ver.href = d.verifyUrl;
+      } else {
+        ver.style.display = "none";
+      }
+    }
   }
 }
 function lbZoom(delta) { lbScale = Math.min(3, Math.max(0.5, lbScale + delta)); renderLightbox(); }
@@ -1773,82 +1763,6 @@ function closeLightbox() { document.getElementById("lightboxModal").classList.re
 
 // Modals
 function closeModal(id) { document.getElementById(id).classList.remove("open"); }
-function openAddProjectModal() { document.getElementById("addProjModal").classList.add("open"); }
-
-function saveCustomProject(e) {
-  e.preventDefault();
-  let url = document.getElementById("npUrl").value.trim();
-  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-  const cat = document.getElementById("npCat").value;
-  customProjects.push({
-    id: "cp-" + Date.now(),
-    title: document.getElementById("npTitle").value.trim(),
-    cat,
-    catLabel: cat === "ai" ? "AI & Data" : cat === "hw" ? "Hardware" : "Web / Software",
-    url,
-    tags: (document.getElementById("npTags").value || "Project").split(",").map(s => s.trim()).filter(Boolean),
-    desc: document.getElementById("npDesc").value.trim()
-  });
-  localStorage.setItem("pnsr_custom_projects", JSON.stringify(customProjects));
-  e.target.reset();
-  closeModal("addProjModal");
-  renderProjects();
-  showToast("Custom project added!");
-}
-
-function openUploadDocModal() {
-  document.getElementById("uploadDocHeading").textContent = "Upload New Certificate / Document";
-  document.getElementById("udTargetId").value = "";
-  document.getElementById("udTitle").value = "";
-  document.getElementById("udIssuer").value = "";
-  document.getElementById("udDate").value = "2026";
-  document.getElementById("uploadDocModal").classList.add("open");
-}
-
-function openAttachScan(id) {
-  const doc = getAllDocs().find(d => d.id === id);
-  document.getElementById("uploadDocHeading").textContent = "Attach Scan: " + (doc ? doc.title : "");
-  document.getElementById("udTargetId").value = id;
-  document.getElementById("udTitle").value = doc ? doc.title : "";
-  document.getElementById("udIssuer").value = doc ? doc.issuer : "";
-  document.getElementById("udDate").value = doc ? doc.date : "";
-  document.getElementById("udCat").value = doc ? doc.category : "Certifications";
-  document.getElementById("uploadDocModal").classList.add("open");
-}
-
-function saveUploadedDoc(e) {
-  e.preventDefault();
-  const file = document.getElementById("udFile").files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const targetId = document.getElementById("udTargetId").value;
-    if (targetId) {
-      attachedScans[targetId] = reader.result;
-      try { localStorage.setItem("pnsr_attached_scans", JSON.stringify(attachedScans)); } catch(err) {}
-    } else {
-      customDocs.push({
-        id: "cd-" + Date.now(),
-        title: document.getElementById("udTitle").value.trim(),
-        issuer: document.getElementById("udIssuer").value.trim(),
-        date: document.getElementById("udDate").value.trim() || "2026",
-        category: document.getElementById("udCat").value,
-        badge: "Uploaded",
-        meta: "User uploaded credential",
-        protected: false,
-        img: reader.result,
-        hasScan: true
-      });
-      try { localStorage.setItem("pnsr_custom_docs", JSON.stringify(customDocs)); } catch(err) {}
-    }
-    e.target.reset();
-    closeModal("uploadDocModal");
-    renderVault();
-    showToast("Certificate saved to vault!");
-  };
-  reader.readAsDataURL(file);
-}
-
 // Command Palette
 function openCmd() {
   document.getElementById("cmdModal").classList.add("open");
@@ -1883,7 +1797,7 @@ function renderCmdResults() {
 
 document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmd(); }
-  if (e.key === "Escape") { closeLightbox(); closeModal("cmdModal"); closeModal("addProjModal"); closeModal("uploadDocModal"); closeModal("unlockModal"); closeModal("changePwModal"); }
+  if (e.key === "Escape") { closeLightbox(); closeModal("cmdModal"); closeModal("unlockModal"); closeModal("changePwModal"); }
   if (document.getElementById("lightboxModal").classList.contains("open")) {
     if (e.key === "ArrowRight") lbStep(1);
     if (e.key === "ArrowLeft") lbStep(-1);
